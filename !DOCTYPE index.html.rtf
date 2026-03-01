@@ -1,0 +1,784 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2868
+\cocoatextscaling0\cocoaplatform1{\fonttbl\f0\fnil\fcharset136 PingFangTC-Regular;\f1\fnil\fcharset0 AppleColorEmoji;\f2\fnil\fcharset0 ZapfDingbatsITC;
+}
+{\colortbl;\red255\green255\blue255;\red0\green0\blue0;}
+{\*\expandedcolortbl;;\cssrgb\c0\c0\c0;}
+\paperw11905\paperh16837\margl1133\margr1133\margb1133\margt1133
+\deftab720
+\pard\pardeftab720\partightenfactor0
+
+\f0\fs22 \cf2 \up0 \nosupersub \ulnone <!DOCTYPE html>\
+\
+<html lang="zh-TW">\
+<head>\
+<meta charset="UTF-8">\
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">\
+<title>\'bd\'dd\'b5\'5e\'b2\'e2\'c5\'a5\'b0\'b7\'b1\'64\'b5\'fb\'a6\'f4 \'a1\'50 Hope Harp Studio</title>\
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&display=swap" rel="stylesheet">\
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>\
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>\
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>\
+<script src="https://unpkg.com/recharts@2.8.0/umd/Recharts.js"></script>\
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>\
+<style>\
+  * \{ box-sizing: border-box; margin: 0; padding: 0; \}\
+  body \{ background: #0b0805; font-family: 'Noto Serif TC', serif; \}\
+  input[type=range] \{ -webkit-appearance: none; width: 100%; height: 6px; border-radius: 3px; background: rgba(201,169,110,0.2); outline: none; \}\
+  input[type=range]::-webkit-slider-thumb \{ -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #c9a96e; cursor: pointer; \}\
+  input, textarea \{ -webkit-appearance: none; border-radius: 8px; \}\
+  * \{ -webkit-tap-highlight-color: transparent; \}\
+  ::-webkit-scrollbar \{ width: 4px; \} ::-webkit-scrollbar-track \{ background: transparent; \} ::-webkit-scrollbar-thumb \{ background: rgba(201,169,110,0.3); border-radius: 2px; \}\
+</style>\
+</head>\
+<body>\
+<div id="root"></div>\
+\
+<script type="text/babel">\
+const \{ useState, useEffect \} = React;\
+const \{ BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer \} = Recharts;\
+\
+// \'a2\'77\'a2\'77\'a2\'77 DATA \'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\
+const DB_KEY = "hope_harp_v3";\
+const DB_SLEEP = "hope_harp_sleep_v3";\
+\
+const loadDB = (k) => \{\
+  try \{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : []; \}\
+  catch \{ return []; \}\
+\};\
+const saveDB = (k, rec) => \{\
+  try \{ const a = loadDB(k); a.push(rec); localStorage.setItem(k, JSON.stringify(a)); \}\
+  catch(e) \{ console.error(e); \}\
+\};\
+\
+const VITALS = [\
+  \{ key:"heartRate",     label:"\'a4\'df\'b8\'f5\'b3\'74\'b2\'76",     unit:"bpm",   hi:false, icon:"
+\f1 \uc0\u55357 \u56467 
+\f0 ", cat:"\'a5\'cd\'b2\'7a" \},\
+  \{ key:"bp_sys",        label:"\'a6\'ac\'c1\'59\'c0\'a3",        unit:"mmHg",  hi:false, icon:"
+\f1 \uc0\u55358 \u56954 
+\f0 ", cat:"\'a5\'cd\'b2\'7a" \},\
+  \{ key:"bp_dia",        label:"\'b5\'ce\'b1\'69\'c0\'a3",        unit:"mmHg",  hi:false, icon:"
+\f1 \uc0\u55358 \u56954 
+\f0 ", cat:"\'a5\'cd\'b2\'7a" \},\
+  \{ key:"spo2",          label:"\'a6\'e5\'ae\'f1 SpO\uc0\u8322 ",     unit:"%",     hi:true,  icon:"
+\f1 \uc0\u55358 \u57025 
+\f0 ", cat:"\'a5\'cd\'b2\'7a" \},\
+  \{ key:"temperature",   label:"\'c5\'e9\'b7\'c5",          unit:"\'a2\'58C",    hi:false, icon:"
+\f1 \uc0\u55356 \u57121 \u65039 
+\f0 ",cat:"\'a5\'cd\'b2\'7a" \},\
+  \{ key:"respiratory",   label:"\'a9\'49\'a7\'6c\'c0\'57\'b2\'76",      unit:"\'a6\'b8/\'a4\'c0", hi:false, icon:"
+\f1 \uc0\u55356 \u57132 \u65039 
+\f0 ",cat:"\'a5\'cd\'b2\'7a" \},\
+  \{ key:"stress",        label:"\'c0\'a3\'a4\'4f\'b7\'50\'a8\'fc",      unit:"\'a4\'c0",    hi:false, icon:"
+\f1 \uc0\u55357 \u56868 
+\f0 ", cat:"\'a4\'df\'b2\'7a", sc:true \},\
+  \{ key:"anxiety",       label:"\'b5\'4a\'bc\'7b\'b5\'7b\'ab\'d7",      unit:"\'a4\'c0",    hi:false, icon:"
+\f1 \uc0\u55357 \u56880 
+\f0 ", cat:"\'a4\'df\'b2\'7a", sc:true \},\
+  \{ key:"relaxation",    label:"\'a9\'f1\'c3\'50\'b5\'7b\'ab\'d7",      unit:"\'a4\'c0",    hi:true,  icon:"
+\f1 \uc0\u55357 \u56844 
+\f0 ", cat:"\'a4\'df\'b2\'7a", sc:true \},\
+  \{ key:"sleepFeel",     label:"\'ba\'ce\'af\'76\'ab\'7e\'bd\'e8\'b7\'50\'a8\'fc",  unit:"\'a4\'c0",    hi:true,  icon:"
+\f1 \uc0\u55357 \u56884 
+\f0 ", cat:"\'a4\'df\'b2\'7a", sc:true \},\
+  \{ key:"bodyDiscomfort",label:"\'a8\'ad\'c5\'e9\'a4\'a3\'be\'41\'b7\'50",    unit:"\'a4\'c0",    hi:false, icon:"
+\f1 \uc0\u55358 \u56597 
+\f0 ", cat:"\'a4\'df\'b2\'7a", sc:true \},\
+];\
+\
+const INIT = VITALS.reduce((a,v) => (\{...a, [v.key]: v.sc ? "5" : ""\}), \{\});\
+const fmtTime = s => `$\{String(Math.floor((s||0)/60)).padStart(2,"0")\}:$\{String((s||0)%60).padStart(2,"0")\}`;\
+const fmtDT = ts => new Date(ts).toLocaleString("zh-TW");\
+const ytID = url => \{ if(!url) return null; const m = url.match(/(?:youtu\\.be\\/|v=|embed\\/)([A-Za-z0-9_-]\{11\})/); return m?m[1]:null; \};\
+\
+// \'a2\'77\'a2\'77\'a2\'77 THEME \'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\
+const T = \{\
+  gold:"#c9a96e", goldD:"rgba(201,169,110,0.12)", goldB:"rgba(201,169,110,0.28)",\
+  text:"#f0e6d3", muted:"#7a6a5a", green:"#6fcf97", red:"#eb5757",\
+  blue:"#56b4e9", purple:"#b388ff", card:"rgba(255,255,255,0.04)", font:"'Noto Serif TC',serif"\
+\};\
+\
+// \'a2\'77\'a2\'77\'a2\'77 COMPONENTS \'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\
+const Card = (\{children, style=\{\}, bc\}) => (\
+  <div style=\{\{background:T.card, border:`1px solid $\{bc||T.goldB\}`, borderRadius:14, padding:18, ...style\}\}>\{children\}</div>\
+);\
+\
+const Btn = (\{onClick, children, disabled, ghost, small\}) => (\
+  <button onClick=\{onClick\} disabled=\{disabled\} style=\{\{\
+    width:"100%", padding:small?"8px 0":"13px 0", borderRadius:11, marginBottom:10,\
+    border: ghost?`1px solid $\{T.goldB\}`:"none",\
+    background: ghost?"transparent":`linear-gradient(135deg,$\{T.gold\},#9a6f30)`,\
+    color: ghost?T.gold:"#1a0e05",\
+    fontSize:small?13:15, fontWeight:700, fontFamily:T.font,\
+    cursor:disabled?"not-allowed":"pointer", opacity:disabled?0.4:1, letterSpacing:1\
+  \}\}>\{children\}</button>\
+);\
+\
+const NumInput = (\{label,name,value,onChange,unit,ph,note\}) => (\
+  <div style=\{\{marginBottom:14\}\}>\
+    <label style=\{\{display:"block",fontSize:13,color:T.gold,marginBottom:4,fontFamily:T.font\}\}>\
+      \{label\} \{unit&&<span style=\{\{color:T.muted,fontSize:11\}\}>(\{unit\})</span>\}\
+    </label>\
+    \{note&&<p style=\{\{color:T.muted,fontSize:11,margin:"0 0 4px"\}\}>\{note\}</p>\}\
+    <input type="number" name=\{name\} value=\{value\} onChange=\{onChange\} placeholder=\{ph\}\
+      style=\{\{width:"100%",background:"rgba(255,255,255,0.06)",border:`1px solid $\{T.goldB\}`,borderRadius:8,padding:"10px 13px",color:T.text,fontSize:15,fontFamily:T.font,outline:"none"\}\}/>\
+  </div>\
+);\
+\
+const Slide = (\{label,name,value,onChange,lo,hi,color\}) => (\
+  <div style=\{\{marginBottom:16\}\}>\
+    <label style=\{\{display:"block",fontSize:13,color:color||T.gold,marginBottom:4,fontFamily:T.font\}\}>\
+      \{label\}\'a1\'47<strong style=\{\{color:T.text,fontSize:18\}\}>\{value\}</strong>/10\
+    </label>\
+    <input type="range" min="1" max="10" name=\{name\} value=\{value\} onChange=\{onChange\}\
+      style=\{\{width:"100%",accentColor:color||T.gold\}\}/>\
+    <div style=\{\{display:"flex",justifyContent:"space-between",fontSize:11,color:T.muted,marginTop:2\}\}>\
+      <span>1 \'a1\'56 \{lo\}</span><span>10 \'a1\'56 \{hi\}</span>\
+    </div>\
+  </div>\
+);\
+\
+const DeltaRow = (\{m, pre, post\}) => \{\
+  const p=parseFloat(pre[m.key]), q=parseFloat(post[m.key]);\
+  if(!p||!q) return null;\
+  const diff=q-p, imp=m.hi?diff>0:diff<0;\
+  const col=diff===0?T.muted:(imp?T.green:T.red);\
+  return (\
+    <div style=\{\{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"7px 0",borderBottom:"1px solid rgba(255,255,255,0.05)"\}\}>\
+      <span style=\{\{color:T.gold,fontSize:12,fontFamily:T.font,minWidth:85\}\}>\{m.icon\} \{m.label\}</span>\
+      <span style=\{\{color:T.text,fontSize:12\}\}>\{p\}\'a1\'f7\{q\}<span style=\{\{color:T.muted,fontSize:10\}\}> \{m.unit\}</span></span>\
+      <span style=\{\{color:col,fontWeight:700,fontSize:14,minWidth:46,textAlign:"right"\}\}>\
+        \{diff===0?"\'a1\'f7 0":`$\{diff>0?"\'a1\'f4":"\'a1\'f5"\} $\{Math.abs(diff).toFixed(1)\}`\}\
+      </span>\
+    </div>\
+  );\
+\};\
+\
+function ProgressBar(\{step, steps\}) \{\
+  const idx=steps.indexOf(step), pct=Math.round(idx/(steps.length-1)*100);\
+  return (\
+    <div style=\{\{marginBottom:20\}\}>\
+      <div style=\{\{height:3,background:T.goldD,borderRadius:2\}\}>\
+        <div style=\{\{height:"100%",width:`$\{pct\}%`,background:`linear-gradient(90deg,$\{T.gold\},#f0d090)`,borderRadius:2,transition:"width 0.4s"\}\}/>\
+      </div>\
+      <div style=\{\{fontSize:11,color:T.muted,marginTop:3,textAlign:"right"\}\}>\'a8\'42\'c6\'4a \{idx\}/\{steps.length-1\}</div>\
+    </div>\
+  );\
+\}\
+\
+function WatchGuide() \{\
+  const [open, setOpen] = useState(false);\
+  return (\
+    <div style=\{\{marginBottom:16\}\}>\
+      <button onClick=\{()=>setOpen(!open)\} style=\{\{width:"100%",padding:"11px 14px",borderRadius:10,border:`1px solid $\{T.goldB\}`,background:T.goldD,color:T.gold,fontSize:13,fontFamily:T.font,cursor:"pointer",textAlign:"left",display:"flex",justifyContent:"space-between"\}\}>\
+        <span>
+\f1 \uc0\u8986 
+\f0  \'a6\'70\'a6\'f3\'b1\'71 Apple Watch / \'b4\'bc\'af\'e0\'a4\'e2\'bf\'f6\'c5\'aa\'a8\'fa\'bc\'c6\'ad\'c8</span><span>\{open?"\'a1\'b6":"\'a1\'bf"\}</span>\
+      </button>\
+      \{open&&(\
+        <Card style=\{\{marginTop:8,borderColor:"rgba(86,180,233,0.3)"\}\}>\
+          <p style=\{\{color:T.blue,fontSize:13,fontWeight:700,margin:"0 0 8px"\}\}>Apple Watch \'a8\'42\'c6\'4a</p>\
+          <ol style=\{\{color:T.text,fontSize:12,lineHeight:2,margin:"0 0 10px",paddingLeft:18\}\}>\
+            <li>\'b6\'71\'b4\'fa\'a4\'df\'b8\'f5\'a1\'42\'a6\'e5\'ae\'f1\'a1\'5dSeries 6+\'a1\'5e</li>\
+            <li>\'b6\'7d\'b1\'d2 iPhone\'a1\'75\'b0\'b7\'b1\'64\'a1\'76App \'ac\'64\'ac\'dd\'bc\'c6\'ad\'c8</li>\
+            <li>\'a6\'5e\'a8\'ec\'a5\'bb App \'a4\'e2\'b0\'ca\'bf\'e9\'a4\'4a</li>\
+          </ol>\
+          <div style=\{\{background:"rgba(235,87,87,0.08)",border:"1px solid rgba(235,87,87,0.2)",borderRadius:8,padding:"9px 12px"\}\}>\
+            <p style=\{\{color:T.red,fontSize:12,margin:0\}\}>
+\f1 \uc0\u9888 \u65039 
+\f0  \'a6\'5d iOS \'ad\'ad\'a8\'ee\'a1\'41\'ba\'f4\'ad\'b6\'b5\'4c\'aa\'6b\'aa\'bd\'b1\'b5\'b3\'73\'bd\'75 Apple Watch\'a1\'43\'a7\'b9\'be\'e3\'a6\'db\'b0\'ca\'a6\'50\'a8\'42\'bb\'dd\'b6\'7d\'b5\'6f\'ad\'ec\'a5\'cd iOS App\'a1\'5dHealthKit\'a1\'5e\'a1\'43</p>\
+          </div>\
+        </Card>\
+      )\}\
+    </div>\
+  );\
+\}\
+\
+function YouTube(\{url, setUrl\}) \{\
+  const [input, setInput] = useState(url||"");\
+  const vid = ytID(input);\
+  return (\
+    <div style=\{\{marginBottom:18\}\}>\
+      <label style=\{\{display:"block",fontSize:13,color:T.gold,marginBottom:6,fontFamily:T.font\}\}>
+\f1 \uc0\u55356 \u57269 
+\f0  \'bd\'dd\'b5\'5e\'ad\'b5\'bc\'d6 YouTube \'b3\'73\'b5\'b2</label>\
+      <input type="text" value=\{input\} onChange=\{e=>\{setInput(e.target.value);setUrl(e.target.value);\}\}\
+        placeholder="\'b6\'4b\'a4\'57 YouTube \'ba\'f4\'a7\'7d https://youtu.be/\'a1\'4b"\
+        style=\{\{width:"100%",background:"rgba(255,255,255,0.06)",border:`1px solid $\{T.goldB\}`,borderRadius:8,padding:"10px 13px",color:T.text,fontSize:13,fontFamily:T.font,outline:"none",marginBottom:8\}\}/>\
+      \{vid?(\
+        <div style=\{\{borderRadius:10,overflow:"hidden",border:`1px solid $\{T.goldB\}`\}\}>\
+          <iframe width="100%" height="190"\
+            src=\{`https://www.youtube.com/embed/$\{vid\}?autoplay=0&rel=0`\}\
+            title="Harp Music" frameBorder="0"\
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"\
+            allowFullScreen style=\{\{display:"block"\}\}/>\
+        </div>\
+      ):(\
+        <div style=\{\{background:T.goldD,borderRadius:10,padding:20,textAlign:"center"\}\}>\
+          <p style=\{\{color:T.muted,fontSize:13,margin:0\}\}>\'b6\'4b\'a4\'57\'b3\'73\'b5\'b2\'ab\'e1\'bc\'bd\'a9\'f1\'be\'b9\'b1\'4e\'c5\'e3\'a5\'dc\'a9\'f3\'a6\'b9</p>\
+          <p style=\{\{color:T.muted,fontSize:11,margin:"4px 0 0"\}\}>\'ab\'d8\'c4\'b3\'b7\'6a\'b4\'4d\'a1\'47\'a1\'75\'bd\'dd\'b5\'5e\'ad\'df\'b7\'51\'ad\'b5\'bc\'d6\'a1\'76\'a1\'75harp relaxation music\'a1\'76</p>\
+        </div>\
+      )\}\
+    </div>\
+  );\
+\}\
+\
+function Charts(\{pre, post\}) \{\
+  const psy = VITALS.filter(m=>m.sc && parseFloat(pre[m.key])>0).map(m=>(\{\
+    name: m.label.slice(0,4), \'ab\'65\'b4\'fa:parseFloat(pre[m.key])||0, \'ab\'e1\'b4\'fa:parseFloat(post[m.key])||0\
+  \}));\
+  const phy = VITALS.filter(m=>!m.sc && parseFloat(pre[m.key])>0).map(m=>(\{\
+    name: m.label.slice(0,4), \'ab\'65\'b4\'fa:parseFloat(pre[m.key])||0, \'ab\'e1\'b4\'fa:parseFloat(post[m.key])||0\
+  \}));\
+  const tt = \{contentStyle:\{background:"#190e05",border:`1px solid $\{T.goldB\}`,borderRadius:8,color:T.text,fontFamily:T.font,fontSize:12\}\};\
+  return (\
+    <>\
+      \{psy.length>0&&(\
+        <Card style=\{\{marginBottom:14\}\}>\
+          <p style=\{\{color:T.gold,fontSize:12,fontWeight:700,margin:"0 0 10px"\}\}>
+\f1 \uc0\u55358 \u56800 
+\f0  \'a4\'df\'b2\'7a\'ab\'fc\'bc\'d0\'a4\'f1\'b8\'fb</p>\
+          <ResponsiveContainer width="100%" height=\{200\}>\
+            <BarChart data=\{psy\} margin=\{\{top:4,right:4,left:-24,bottom:4\}\}>\
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)"/>\
+              <XAxis dataKey="name" tick=\{\{fill:T.muted,fontSize:10\}\}/>\
+              <YAxis domain=\{[0,10]\} tick=\{\{fill:T.muted,fontSize:10\}\}/>\
+              <Tooltip \{...tt\}/>\
+              <Legend wrapperStyle=\{\{color:T.muted,fontSize:11\}\}/>\
+              <Bar dataKey="\'ab\'65\'b4\'fa" fill="#5a4a3a" radius=\{[4,4,0,0]\}/>\
+              <Bar dataKey="\'ab\'e1\'b4\'fa" fill=\{T.gold\} radius=\{[4,4,0,0]\}/>\
+            </BarChart>\
+          </ResponsiveContainer>\
+        </Card>\
+      )\}\
+      \{phy.length>0&&(\
+        <Card style=\{\{marginBottom:14\}\}>\
+          <p style=\{\{color:T.blue,fontSize:12,fontWeight:700,margin:"0 0 10px"\}\}>
+\f1 \uc0\u55357 \u56467 
+\f0  \'a5\'cd\'b2\'7a\'ab\'fc\'bc\'d0\'a4\'f1\'b8\'fb</p>\
+          <ResponsiveContainer width="100%" height=\{200\}>\
+            <BarChart data=\{phy\} margin=\{\{top:4,right:4,left:-24,bottom:4\}\}>\
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)"/>\
+              <XAxis dataKey="name" tick=\{\{fill:T.muted,fontSize:10\}\}/>\
+              <YAxis tick=\{\{fill:T.muted,fontSize:10\}\}/>\
+              <Tooltip \{...tt\}/>\
+              <Legend wrapperStyle=\{\{color:T.muted,fontSize:11\}\}/>\
+              <Bar dataKey="\'ab\'65\'b4\'fa" fill="#3a5a7a" radius=\{[4,4,0,0]\}/>\
+              <Bar dataKey="\'ab\'e1\'b4\'fa" fill=\{T.blue\} radius=\{[4,4,0,0]\}/>\
+            </BarChart>\
+          </ResponsiveContainer>\
+        </Card>\
+      )\}\
+    </>\
+  );\
+\}\
+\
+// \'a2\'77\'a2\'77\'a2\'77 PDF \'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\
+function makePDF(basic, pre, post, timer, comments) \{\
+  const \{jsPDF\} = window.jspdf;\
+  const doc = new jsPDF(\{orientation:"portrait",unit:"mm",format:"a4"\});\
+  const W=210, M=20; let y=M;\
+  doc.setFillColor(25,14,5); doc.rect(0,0,W,38,"F");\
+  doc.setFontSize(17); doc.setTextColor(201,169,110); doc.text("Hope Harp Studio",M,15);\
+  doc.setFontSize(11); doc.setTextColor(200,180,150);\
+  doc.text("Harp Music Therapy \'a1\'58 Physiological Assessment Report",M,24);\
+  doc.text(`Report Date: $\{fmtDT(Date.now())\}`,M,31);\
+  y=48;\
+  const sep=()=>\{doc.setDrawColor(160,120,60);doc.line(M,y,W-M,y);y+=5;\};\
+  const row=(t,sz=10,c=[70,50,30])=>\{doc.setFontSize(sz);doc.setTextColor(...c);doc.text(String(t),M,y);y+=sz*0.45+3;\};\
+  doc.setFontSize(13); doc.setTextColor(180,120,50); doc.text("Participant Information",M,y); y+=8; sep();\
+  row(`Name: $\{basic.name\}   Age: $\{basic.age\}   Gender: $\{basic.gender\}   Health: $\{basic.condition\}`);\
+  row(`Listening Duration: $\{fmtTime(timer)\}`); y+=4;\
+  doc.setFontSize(13); doc.setTextColor(180,120,50); doc.text("Pre/Post Measurement Results",M,y); y+=8; sep();\
+  const cols=[M,M+40,M+80,M+105,M+130,M+160];\
+  doc.setFontSize(9); doc.setTextColor(120,90,50);\
+  ["Indicator","Unit","Pre","Post","\'a3\'47 Change","Trend"].forEach((h,i)=>doc.text(h,cols[i],y)); y+=5;\
+  doc.setDrawColor(120,90,40); doc.line(M,y,W-M,y); y+=4;\
+  VITALS.forEach(m=>\{\
+    const p=parseFloat(pre[m.key]),q=parseFloat(post[m.key]);\
+    if(!p||!q) return;\
+    const diff=q-p, imp=m.hi?diff>0:diff<0;\
+    doc.setFontSize(9); doc.setTextColor(70,50,30); doc.text(m.label,cols[0],y);\
+    doc.text(m.unit,cols[1],y); doc.text(String(p),cols[2],y); doc.text(String(q),cols[3],y);\
+    doc.text((diff>=0?"+":"")+diff.toFixed(1),cols[4],y);\
+    doc.setTextColor(imp?30:diff===0?80:180, imp?140:diff===0?80:40, 30);\
+    doc.text(diff===0?"No change":imp?"Improved":"Not improved",cols[5],y); y+=6;\
+  \});\
+  y+=4;\
+  if(comments)\{\
+    doc.setFontSize(13); doc.setTextColor(180,120,50); doc.text("Participant Comments",M,y); y+=8; sep();\
+    const wr=doc.splitTextToSize(comments,W-M*2);\
+    doc.setFontSize(10); doc.setTextColor(70,50,30); doc.text(wr,M,y); y+=wr.length*6+6;\
+  \}\
+  doc.setFontSize(8); doc.setTextColor(120,90,60);\
+  doc.text("Hope Harp Studio \'a1\'50 Patent I903394 / I891530 \'a1\'50 ORCID 0009-0008-2281-5178",M,285);\
+  doc.text("Confidential \'a1\'58 For Research Use Only",W-M-64,285);\
+  doc.save(`HarpReport_$\{basic.name\}_$\{new Date().toISOString().slice(0,10)\}.pdf`);\
+\}\
+\
+// \'a2\'77\'a2\'77\'a2\'77 SLEEP LOG \'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\
+function SleepLog(\{onBack\}) \{\
+  const [form, setForm] = useState(\{linkedName:"",date:"",hoursSlept:"",sleepQuality:"6",dreamRecall:"",morningMood:"6",notes:""\});\
+  const [done, setDone] = useState(false);\
+  const h = e => setForm(p=>(\{...p,[e.target.name]:e.target.value\}));\
+  const submit = () => \{ saveDB(DB_SLEEP, \{...form, ts:Date.now()\}); setDone(true); \};\
+  const inS = \{width:"100%",background:"rgba(255,255,255,0.06)",border:`1px solid rgba(179,136,255,0.3)`,borderRadius:8,padding:"10px 13px",color:T.text,fontSize:14,fontFamily:T.font,outline:"none"\};\
+  return (\
+    <div style=\{\{flex:1\}\}>\
+      <div style=\{\{display:"flex",alignItems:"center",gap:10,marginBottom:18\}\}>\
+        <button onClick=\{onBack\} style=\{\{background:"transparent",border:`1px solid $\{T.goldB\}`,borderRadius:8,padding:"6px 12px",color:T.gold,cursor:"pointer",fontSize:13\}\}>\'a1\'f6 \'aa\'f0\'a6\'5e</button>\
+        <h2 style=\{\{color:T.text,fontSize:16,margin:0\}\}>
+\f1 \uc0\u55357 \u56884 
+\f0  \'b1\'e1\'b6\'a1\'ba\'ce\'af\'76\'b0\'6c\'c2\'dc</h2>\
+      </div>\
+      <Card style=\{\{marginBottom:16,borderColor:"rgba(179,136,255,0.3)"\}\}>\
+        <p style=\{\{color:T.purple,fontSize:12,margin:0,lineHeight:1.8\}\}>\'ad\'b5\'bc\'d6\'aa\'76\'c0\'f8\'b9\'6a\'a4\'d1\'a6\'ad\'b1\'e1\'b6\'f1\'bc\'67\'a1\'41\'b0\'4f\'bf\'fd\'ba\'ce\'af\'76\'aa\'ac\'aa\'70\'a1\'41\'b5\'fb\'a6\'f4\'bd\'dd\'b5\'5e\'b9\'ef\'ba\'ce\'af\'76\'aa\'ba\'aa\'f8\'b4\'c1\'bc\'76\'c5\'54\'a1\'43</p>\
+      </Card>\
+      \{done?(\
+        <Card style=\{\{textAlign:"center",borderColor:"rgba(111,207,151,0.3)"\}\}>\
+          <div style=\{\{fontSize:36,marginBottom:10\}\}>
+\f1 \uc0\u9989 
+\f0 </div>\
+          <p style=\{\{color:T.green,fontSize:15,margin:"0 0 16px"\}\}>\'ba\'ce\'af\'76\'ac\'f6\'bf\'fd\'a4\'77\'c0\'78\'a6\'73\'a1\'49</p>\
+          <Btn onClick=\{()=>\{setDone(false);setForm(\{linkedName:"",date:"",hoursSlept:"",sleepQuality:"6",dreamRecall:"",morningMood:"6",notes:""\});\}\}>\'a6\'41\'b6\'f1\'a4\'40\'b5\'a7</Btn>\
+          <Btn ghost onClick=\{onBack\}>\'aa\'f0\'a6\'5e\'a5\'44\'bf\'ef\'b3\'e6</Btn>\
+        </Card>\
+      ):(\
+        <>\
+          <NumInput label="\'a8\'fc\'b4\'fa\'aa\'cc\'a9\'6d\'a6\'57" name="linkedName" value=\{form.linkedName\} onChange=\{h\} ph="\'bb\'50\'b5\'fb\'a6\'f4\'aa\'ed\'ac\'db\'a6\'50\'a6\'57\'ba\'d9"/>\
+          <NumInput label="\'ad\'b5\'bc\'d6\'aa\'76\'c0\'f8\'a4\'e9\'b4\'c1" name="date" value=\{form.date\} onChange=\{h\} ph="\'a8\'d2\'a1\'472024-01-15"/>\
+          <NumInput label="\'ba\'ce\'af\'76\'ae\'c9\'bc\'c6" name="hoursSlept" value=\{form.hoursSlept\} onChange=\{h\} ph="\'a8\'d2\'a1\'477.5" unit="\'a4\'70\'ae\'c9"/>\
+          <Slide label="\'ba\'ce\'af\'76\'ab\'7e\'bd\'e8" name="sleepQuality" value=\{form.sleepQuality\} onChange=\{h\} lo="\'ab\'44\'b1\'60\'ae\'74" hi="\'ab\'44\'b1\'60\'a6\'6e" color=\{T.purple\}/>\
+          <Slide label="\'a6\'ad\'b1\'e1\'a4\'df\'b1\'a1" name="morningMood" value=\{form.morningMood\} onChange=\{h\} lo="\'ab\'44\'b1\'60\'a7\'43\'b8\'a8" hi="\'ba\'eb\'af\'ab\'b9\'a1\'ba\'a1" color=\{T.purple\}/>\
+          <div style=\{\{marginBottom:14\}\}>\
+            <label style=\{\{display:"block",fontSize:13,color:T.purple,marginBottom:5,fontFamily:T.font\}\}>\'b9\'da\'b9\'d2\'b4\'79\'ad\'7a\'a1\'5d\'bf\'ef\'b6\'f1\'a1\'5e</label>\
+            <input type="text" name="dreamRecall" value=\{form.dreamRecall\} onChange=\{h\} placeholder="\'a8\'d2\'a1\'47\'b5\'4c\'b9\'da / \'a6\'b3\'b9\'da\'a6\'fd\'a4\'a3\'b0\'4f\'b1\'6f / \'b9\'da\'a8\'ec\'ad\'b5\'bc\'d6" style=\{inS\}/>\
+          </div>\
+          <div style=\{\{marginBottom:18\}\}>\
+            <label style=\{\{display:"block",fontSize:13,color:T.purple,marginBottom:5,fontFamily:T.font\}\}>\'b1\'e1\'b6\'a1\'b3\'c6\'b5\'f9</label>\
+            <textarea name="notes" value=\{form.notes\} onChange=\{h\} rows=\{3\} placeholder="\'a8\'d2\'a1\'47\'a5\'62\'a9\'5d\'bf\'f4\'a8\'d3\'a4\'40\'a6\'b8\'a1\'41\'be\'e3\'c5\'e9\'b7\'50\'c4\'b1\'a4\'f1\'a5\'ad\'b1\'60\'a9\'f1\'c3\'50" style=\{\{...inS,resize:"vertical"\}\}/>\
+          </div>\
+          <Btn onClick=\{submit\} disabled=\{!form.linkedName||!form.hoursSlept\}>\'c0\'78\'a6\'73\'ba\'ce\'af\'76\'ac\'f6\'bf\'fd 
+\f1 \uc0\u55357 \u56510 
+\f0 </Btn>\
+        </>\
+      )\}\
+    </div>\
+  );\
+\}\
+\
+// \'a2\'77\'a2\'77\'a2\'77 RESEARCHER PANEL \'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\
+function ResearcherPanel(\{onClose\}) \{\
+  const [tab, setTab] = useState("records");\
+  const records = loadDB(DB_KEY);\
+  const sleeps = loadDB(DB_SLEEP);\
+  const [expanded, setExpanded] = useState(null);\
+\
+  const agg = VITALS.map(m=>\{\
+    const pv=records.map(r=>parseFloat(r.pre[m.key])).filter(v=>!isNaN(v)&&v>0);\
+    const qv=records.map(r=>parseFloat(r.post[m.key])).filter(v=>!isNaN(v)&&v>0);\
+    const pa=pv.length?pv.reduce((a,b)=>a+b,0)/pv.length:0;\
+    const qa=qv.length?qv.reduce((a,b)=>a+b,0)/qv.length:0;\
+    return \{name:m.label.slice(0,4),"\'ab\'65\'b4\'fa\'a7\'a1\'ad\'c8":parseFloat(pa.toFixed(1)),"\'ab\'e1\'b4\'fa\'a7\'a1\'ad\'c8":parseFloat(qa.toFixed(1))\};\
+  \}).filter(d=>d["\'ab\'65\'b4\'fa\'a7\'a1\'ad\'c8"]>0);\
+\
+  const dlCSV = () => \{\
+    const h=["\'ae\'c9\'b6\'a1","\'a9\'6d\'a6\'57","\'a6\'7e\'c4\'d6","\'a9\'ca\'a7\'4f","\'b0\'b7\'b1\'64\'aa\'ac\'aa\'70","\'b2\'e2\'c5\'a5\'ac\'ed\'bc\'c6",...VITALS.flatMap(m=>[`\'ab\'65-$\{m.label\}`,`\'ab\'e1-$\{m.label\}`]),"\'b5\'fb\'bb\'79"];\
+    const rows=records.map(r=>[fmtDT(r.ts),r.basic.name,r.basic.age,r.basic.gender,r.basic.condition,r.timer,...VITALS.flatMap(m=>[r.pre[m.key],r.post[m.key]]),`"$\{(r.comments||"").replace(/"/g,'""')\}"`].join(","));\
+    const blob=new Blob(["\\uFEFF"+[h.join(","),...rows].join("\\n")],\{type:"text/csv;charset=utf-8;"\});\
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="harp_data.csv";a.click();\
+  \};\
+  const dlSleepCSV = () => \{\
+    const h=["\'ae\'c9\'b6\'a1","\'a9\'6d\'a6\'57","\'aa\'76\'c0\'f8\'a4\'e9","\'ae\'c9\'bc\'c6","\'ab\'7e\'bd\'e8","\'b9\'da\'b9\'d2","\'a4\'df\'b1\'a1","\'b3\'c6\'b5\'f9"];\
+    const rows=sleeps.map(r=>[fmtDT(r.ts),r.linkedName,r.date,r.hoursSlept,r.sleepQuality,r.dreamRecall||"",r.morningMood,`"$\{(r.notes||"").replace(/"/g,'""')\}"`].join(","));\
+    const blob=new Blob(["\\uFEFF"+[h.join(","),...rows].join("\\n")],\{type:"text/csv;charset=utf-8;"\});\
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="harp_sleep.csv";a.click();\
+  \};\
+\
+  return (\
+    <div style=\{\{position:"fixed",inset:0,background:"rgba(0,0,0,0.95)",zIndex:100,overflowY:"auto"\}\}>\
+      <div style=\{\{maxWidth:540,margin:"0 auto",padding:"20px 16px 40px"\}\}>\
+        <div style=\{\{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:18\}\}>\
+          <div>\
+            <h2 style=\{\{color:T.gold,margin:0,fontFamily:T.font,fontSize:17\}\}>
+\f1 \uc0\u55357 \u56620 
+\f0  \'ac\'e3\'a8\'73\'aa\'cc\'ab\'e1\'a5\'78</h2>\
+            <p style=\{\{color:T.muted,fontSize:11,margin:"2px 0 0"\}\}>Hope Harp Studio \'a1\'50 \'bc\'c6\'be\'da\'ba\'de\'b2\'7a\'a4\'a4\'a4\'df</p>\
+          </div>\
+          <button onClick=\{onClose\} style=\{\{padding:"7px 14px",borderRadius:8,background:"rgba(235,87,87,0.1)",border:"1px solid rgba(235,87,87,0.25)",color:T.red,cursor:"pointer",fontSize:13\}\}>
+\f2 \uc0\u10005 
+\f0  \'c3\'f6\'b3\'ac</button>\
+        </div>\
+        <div style=\{\{display:"flex",gap:8,marginBottom:16\}\}>\
+          \{[["records","
+\f1 \uc0\u55357 \u56522 
+\f0  \'b5\'fb\'a6\'f4\'b0\'4f\'bf\'fd"],["sleep","
+\f1 \uc0\u55357 \u56884 
+\f0  \'ba\'ce\'af\'76\'b0\'4f\'bf\'fd"]].map(([k,l])=>(\
+            <button key=\{k\} onClick=\{()=>setTab(k)\} style=\{\{flex:1,padding:"9px 0",borderRadius:9,border:`1px solid $\{tab===k?T.gold:T.goldB\}`,background:tab===k?T.goldD:"transparent",color:tab===k?T.gold:T.muted,cursor:"pointer",fontSize:13,fontFamily:T.font\}\}>\{l\}</button>\
+          ))\}\
+        </div>\
+        \{tab==="records"&&(\
+          <>\
+            <div style=\{\{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12\}\}>\
+              <span style=\{\{color:T.muted,fontSize:13\}\}>\'a6\'40 \{records.length\} \'b5\'a7</span>\
+              \{records.length>0&&<button onClick=\{dlCSV\} style=\{\{padding:"7px 14px",borderRadius:8,background:T.goldD,border:`1px solid $\{T.goldB\}`,color:T.gold,cursor:"pointer",fontSize:12,fontFamily:T.font\}\}>
+\f1 \uc0\u55357 \u56549 
+\f0  \'a4\'55\'b8\'fc CSV</button>\}\
+            </div>\
+            \{records.length>0&&agg.length>0&&(\
+              <Card style=\{\{marginBottom:14\}\}>\
+                <p style=\{\{color:T.gold,fontSize:12,fontWeight:700,margin:"0 0 8px"\}\}>\'a5\'fe\'c5\'e9\'a5\'ad\'a7\'a1\'a1\'5dN=\{records.length\}\'a1\'5e</p>\
+                <ResponsiveContainer width="100%" height=\{180\}>\
+                  <BarChart data=\{agg\} margin=\{\{top:4,right:4,left:-24,bottom:4\}\}>\
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)"/>\
+                    <XAxis dataKey="name" tick=\{\{fill:T.muted,fontSize:9\}\}/>\
+                    <YAxis tick=\{\{fill:T.muted,fontSize:9\}\}/>\
+                    <Tooltip contentStyle=\{\{background:"#190e05",border:`1px solid $\{T.goldB\}`,borderRadius:8,color:T.text,fontFamily:T.font,fontSize:11\}\}/>\
+                    <Legend wrapperStyle=\{\{color:T.muted,fontSize:10\}\}/>\
+                    <Bar dataKey="\'ab\'65\'b4\'fa\'a7\'a1\'ad\'c8" fill="#5a4a3a" radius=\{[3,3,0,0]\}/>\
+                    <Bar dataKey="\'ab\'e1\'b4\'fa\'a7\'a1\'ad\'c8" fill=\{T.gold\} radius=\{[3,3,0,0]\}/>\
+                  </BarChart>\
+                </ResponsiveContainer>\
+              </Card>\
+            )\}\
+            \{records.length===0&&<Card><p style=\{\{color:T.muted,textAlign:"center",margin:0\}\}>\'a9\'7c\'b5\'4c\'b0\'4f\'bf\'fd</p></Card>\}\
+            \{records.map((rec,i)=>(\
+              <Card key=\{i\} style=\{\{marginBottom:10,cursor:"pointer",borderColor:expanded===i?T.gold:T.goldB\}\} onClick=\{()=>setExpanded(expanded===i?null:i)\}>\
+                <div style=\{\{display:"flex",justifyContent:"space-between"\}\}>\
+                  <span style=\{\{color:T.text,fontWeight:700,fontFamily:T.font\}\}>\{rec.basic.name\}</span>\
+                  <span style=\{\{color:T.muted,fontSize:11\}\}>\{fmtTime(rec.timer)\}</span>\
+                </div>\
+                <div style=\{\{color:T.muted,fontSize:11,marginTop:3\}\}>\{fmtDT(rec.ts)\} \'a1\'50 \{rec.basic.age\}\'b7\'b3 \{rec.basic.gender\}</div>\
+                \{expanded===i&&(\
+                  <div style=\{\{marginTop:12,borderTop:`1px solid $\{T.goldB\}`,paddingTop:10\}\}>\
+                    \{VITALS.map(m=><DeltaRow key=\{m.key\} m=\{m\} pre=\{rec.pre\} post=\{rec.post\}/>)\}\
+                    \{rec.comments&&<div style=\{\{marginTop:10,padding:10,background:T.goldD,borderRadius:8\}\}><p style=\{\{color:T.gold,fontSize:12,margin:"0 0 4px",fontWeight:700\}\}>\'b5\'fb\'bb\'79\'a1\'47</p><p style=\{\{color:T.text,fontSize:12,margin:0\}\}>\{rec.comments\}</p></div>\}\
+                  </div>\
+                )\}\
+              </Card>\
+            ))\}\
+          </>\
+        )\}\
+        \{tab==="sleep"&&(\
+          <>\
+            <div style=\{\{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12\}\}>\
+              <span style=\{\{color:T.muted,fontSize:13\}\}>\'a6\'40 \{sleeps.length\} \'b5\'a7\'ba\'ce\'af\'76\'ac\'f6\'bf\'fd</span>\
+              \{sleeps.length>0&&<button onClick=\{dlSleepCSV\} style=\{\{padding:"7px 14px",borderRadius:8,background:"rgba(179,136,255,0.1)",border:"1px solid rgba(179,136,255,0.3)",color:T.purple,cursor:"pointer",fontSize:12,fontFamily:T.font\}\}>
+\f1 \uc0\u55357 \u56549 
+\f0  \'a4\'55\'b8\'fc CSV</button>\}\
+            </div>\
+            \{sleeps.length===0&&<Card><p style=\{\{color:T.muted,textAlign:"center",margin:0\}\}>\'a9\'7c\'b5\'4c\'ba\'ce\'af\'76\'b0\'4f\'bf\'fd</p></Card>\}\
+            \{sleeps.map((r,i)=>(\
+              <Card key=\{i\} style=\{\{marginBottom:10\}\}>\
+                <div style=\{\{display:"flex",justifyContent:"space-between"\}\}>\
+                  <span style=\{\{color:T.text,fontWeight:700\}\}>\{r.linkedName\}</span>\
+                  <span style=\{\{color:T.purple,fontSize:12\}\}>\'ab\'7e\'bd\'e8 \{r.sleepQuality\}/10</span>\
+                </div>\
+                <div style=\{\{color:T.muted,fontSize:11,marginTop:3\}\}>\'aa\'76\'c0\'f8\'a4\'e9:\{r.date\} \'a1\'50 \{r.hoursSlept\}hrs \'a1\'50 \'a6\'ad\'b1\'e1\'a4\'df\'b1\'a1 \{r.morningMood\}/10</div>\
+                \{r.notes&&<p style=\{\{color:T.muted,fontSize:12,margin:"5px 0 0",fontStyle:"italic"\}\}>\{r.notes\}</p>\}\
+              </Card>\
+            ))\}\
+          </>\
+        )\}\
+      </div>\
+    </div>\
+  );\
+\}\
+\
+// \'a2\'77\'a2\'77\'a2\'77 MAIN \'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\'a2\'77\
+const FLOW = ["welcome","basic","pre-vitals","listening","post-vitals","result"];\
+\
+function App() \{\
+  const [step, setStep] = useState("welcome");\
+  const [mode, setMode] = useState("assess");\
+  const [basic, setBasic] = useState(\{name:"",age:"",gender:"",condition:""\});\
+  const [pre, setPre] = useState(\{...INIT\});\
+  const [post, setPost] = useState(\{...INIT\});\
+  const [comments, setComments] = useState("");\
+  const [ytUrl, setYtUrl] = useState("");\
+  const [timer, setTimer] = useState(0);\
+  const [timerOn, setTimerOn] = useState(false);\
+  const [iid, setIid] = useState(null);\
+  const [showRes, setShowRes] = useState(false);\
+  const [resPass, setResPass] = useState("");\
+  const [resErr, setResErr] = useState("");\
+  const [resMode, setResMode] = useState(false);\
+  const [saved, setSaved] = useState(false);\
+\
+  const hPre = e => setPre(p=>(\{...p,[e.target.name]:e.target.value\}));\
+  const hPost = e => setPost(p=>(\{...p,[e.target.name]:e.target.value\}));\
+\
+  const startTimer = () => \{\
+    if(timerOn) return;\
+    setTimerOn(true);\
+    const id = setInterval(()=>setTimer(t=>t+1), 1000);\
+    setIid(id);\
+  \};\
+  const stopTimer = () => \{ clearInterval(iid); setTimerOn(false); setStep("post-vitals"); \};\
+\
+  const finalize = () => \{\
+    setStep("result");\
+    if(!saved) \{ saveDB(DB_KEY, \{ts:Date.now(), basic, pre, post, comments, ytUrl, timer\}); setSaved(true); \}\
+  \};\
+\
+  const reset = () => \{\
+    setStep("welcome"); setMode("assess");\
+    setBasic(\{name:"",age:"",gender:"",condition:""\});\
+    setPre(\{...INIT\}); setPost(\{...INIT\});\
+    setComments(""); setYtUrl(""); setTimer(0); setTimerOn(false); setSaved(false);\
+  \};\
+\
+  const openRes = () => \{\
+    if(resPass==="harp2024")\{ setResErr(""); setShowRes(true); setResMode(false); \}\
+    else setResErr("\'b1\'4b\'bd\'58\'bf\'f9\'bb\'7e");\
+  \};\
+\
+  const wrap = \{maxWidth:480, margin:"0 auto", padding:"22px 18px 44px", minHeight:"100vh", display:"flex", flexDirection:"column"\};\
+\
+  return (\
+    <div style=\{\{background:"linear-gradient(160deg,#0b0805 0%,#190e05 55%,#0b0805 100%)",minHeight:"100vh",fontFamily:T.font\}\}>\
+      \{showRes&&<ResearcherPanel onClose=\{()=>setShowRes(false)\}/>\}\
+      <div style=\{wrap\}>\
+\
+        \{/* HEADER */\}\
+        <div style=\{\{textAlign:"center",marginBottom:20\}\}>\
+          <div style=\{\{fontSize:28\}\}>
+\f1 \uc0\u55356 \u57269 
+\f0 </div>\
+          <h1 style=\{\{margin:"4px 0 0",fontSize:18,color:T.gold,fontWeight:700,letterSpacing:2\}\}>\'bd\'dd\'b5\'5e\'b2\'e2\'c5\'a5\'b0\'b7\'b1\'64\'b5\'fb\'a6\'f4\'a8\'74\'b2\'ce</h1>\
+          <p style=\{\{margin:"2px 0 0",fontSize:11,color:T.muted\}\}>Hope Harp Studio \'a1\'50 Harp Music Therapy Research</p>\
+        </div>\
+\
+        \{!["welcome","result"].includes(step)&&mode==="assess"&&<ProgressBar step=\{step\} steps=\{FLOW\}/>\}\
+\
+        \{/* SLEEP MODE */\}\
+        \{mode==="sleep"&&<SleepLog onBack=\{()=>setMode("assess")\}/>\}\
+\
+        \{/* WELCOME */\}\
+        \{step==="welcome"&&mode==="assess"&&(\
+          <div style=\{\{flex:1\}\}>\
+            <Card style=\{\{marginBottom:16\}\}>\
+              <p style=\{\{color:T.text,lineHeight:1.9,fontSize:13,margin:0\}\}>\
+                \'b0\'4f\'bf\'fd\'b2\'e2\'c5\'a5<strong style=\{\{color:T.gold\}\}>\'bd\'dd\'b5\'5e\'ad\'b5\'bc\'d6\'ab\'65\'ab\'e1</strong>\'aa\'ba\'a5\'cd\'b2\'7a\'bb\'50\'a4\'df\'b2\'7a\'c5\'dc\'a4\'c6\'a1\'43\
+                \'a5\'5d\'a7\'74 <strong style=\{\{color:T.gold\}\}>11 \'b6\'b5\'ab\'fc\'bc\'d0</strong>\'a1\'42YouTube \'ad\'b5\'bc\'d6\'bc\'bd\'a9\'f1\'be\'b9\'a1\'42\
+                \'b1\'e1\'b6\'a1\'ba\'ce\'af\'76\'b0\'6c\'c2\'dc\'a4\'ce PDF \'be\'c7\'b3\'4e\'b3\'f8\'a7\'69\'a4\'55\'b8\'fc\'a1\'43\
+              </p>\
+            </Card>\
+            <WatchGuide/>\
+            <div style=\{\{marginBottom:16\}\}>\
+              <p style=\{\{color:T.gold,fontSize:12,fontWeight:700,margin:"0 0 8px"\}\}>\'b0\'bb\'b4\'fa\'ab\'fc\'bc\'d0</p>\
+              <div style=\{\{display:"flex",flexWrap:"wrap",gap:5\}\}>\
+                \{VITALS.map(m=>(\
+                  <span key=\{m.key\} style=\{\{padding:"3px 9px",borderRadius:20,background:m.cat==="\'a5\'cd\'b2\'7a"?"rgba(86,180,233,0.1)":T.goldD,border:`1px solid $\{m.cat==="\'a5\'cd\'b2\'7a"?"rgba(86,180,233,0.3)":T.goldB\}`,color:m.cat==="\'a5\'cd\'b2\'7a"?T.blue:T.gold,fontSize:11\}\}>\
+                    \{m.icon\} \{m.label\}\
+                  </span>\
+                ))\}\
+              </div>\
+            </div>\
+            <Btn onClick=\{()=>setStep("basic")\}>
+\f1 \uc0\u55356 \u57269 
+\f0  \'b6\'7d\'a9\'6c\'b7\'73\'b5\'fb\'a6\'f4</Btn>\
+            <Btn ghost onClick=\{()=>setMode("sleep")\}>
+\f1 \uc0\u55357 \u56884 
+\f0  \'b1\'e1\'b6\'a1\'ba\'ce\'af\'76\'b0\'6c\'c2\'dc</Btn>\
+            <Btn ghost onClick=\{()=>setResMode(!resMode)\}>
+\f1 \uc0\u55357 \u56592 
+\f0  \'ac\'e3\'a8\'73\'aa\'cc\'ab\'e1\'a5\'78</Btn>\
+            \{resMode&&(\
+              <div style=\{\{marginTop:4\}\}>\
+                <input type="password" value=\{resPass\} onChange=\{e=>setResPass(e.target.value)\} placeholder="\'bf\'e9\'a4\'4a\'ac\'e3\'a8\'73\'aa\'cc\'b1\'4b\'bd\'58"\
+                  style=\{\{width:"100%",background:"rgba(255,255,255,0.06)",border:`1px solid $\{T.goldB\}`,borderRadius:8,padding:"10px 13px",color:T.text,fontSize:14,fontFamily:T.font,outline:"none",marginBottom:8\}\}/>\
+                \{resErr&&<p style=\{\{color:T.red,fontSize:12,margin:"0 0 8px"\}\}>\{resErr\}</p>\}\
+                <Btn onClick=\{openRes\}>\'b5\'6e\'a4\'4a\'ab\'e1\'a5\'78</Btn>\
+              </div>\
+            )\}\
+          </div>\
+        )\}\
+\
+        \{/* BASIC */\}\
+        \{step==="basic"&&mode==="assess"&&(\
+          <div style=\{\{flex:1\}\}>\
+            <h2 style=\{\{color:T.text,fontSize:15,marginBottom:16\}\}>
+\f1 \uc0\u55357 \u56523 
+\f0  \'a8\'fc\'b4\'fa\'aa\'cc\'b0\'f2\'a5\'bb\'b8\'ea\'ae\'c6</h2>\
+            <div style=\{\{marginBottom:14\}\}>\
+              <label style=\{\{display:"block",fontSize:13,color:T.gold,marginBottom:4,fontFamily:T.font\}\}>\'a9\'6d\'a6\'57\'a9\'ce\'bc\'ca\'ba\'d9</label>\
+              <input type="text" value=\{basic.name\} onChange=\{e=>setBasic(p=>(\{...p,name:e.target.value\}))\} placeholder="\'a8\'d2\'a1\'47\'a4\'70\'a9\'fa"\
+                style=\{\{width:"100%",background:"rgba(255,255,255,0.06)",border:`1px solid $\{T.goldB\}`,borderRadius:8,padding:"10px 13px",color:T.text,fontSize:15,fontFamily:T.font,outline:"none"\}\}/>\
+            </div>\
+            <NumInput label="\'a6\'7e\'c4\'d6" name="age" value=\{basic.age\} onChange=\{e=>setBasic(p=>(\{...p,age:e.target.value\}))\} ph="\'a8\'d2\'a1\'4765" unit="\'b7\'b3"/>\
+            <div style=\{\{marginBottom:14\}\}>\
+              <label style=\{\{display:"block",fontSize:13,color:T.gold,marginBottom:7,fontFamily:T.font\}\}>\'a9\'ca\'a7\'4f</label>\
+              <div style=\{\{display:"flex",gap:8\}\}>\
+                \{["\'a8\'6b","\'a4\'6b","\'a8\'e4\'a5\'4c"].map(g=>(\
+                  <button key=\{g\} onClick=\{()=>setBasic(p=>(\{...p,gender:g\}))\} style=\{\{flex:1,padding:"10px 0",borderRadius:8,border:`1px solid $\{basic.gender===g?T.gold:T.goldB\}`,background:basic.gender===g?T.goldD:"transparent",color:basic.gender===g?T.gold:T.muted,cursor:"pointer",fontSize:14,fontFamily:T.font\}\}>\{g\}</button>\
+                ))\}\
+              </div>\
+            </div>\
+            <div style=\{\{marginBottom:20\}\}>\
+              <label style=\{\{display:"block",fontSize:13,color:T.gold,marginBottom:7,fontFamily:T.font\}\}>\'b0\'b7\'b1\'64\'aa\'ac\'aa\'70</label>\
+              <div style=\{\{display:"flex",flexWrap:"wrap",gap:7\}\}>\
+                \{["\'a8\'7d\'a6\'6e","\'bb\'b4\'b7\'4c\'a4\'a3\'be\'41","\'ba\'43\'a9\'ca\'af\'66","\'a5\'a5\'b0\'fc","\'aa\'f8\'aa\'cc","\'b3\'4e\'ab\'e1\'ab\'ec\'b4\'5f"].map(c=>(\
+                  <button key=\{c\} onClick=\{()=>setBasic(p=>(\{...p,condition:c\}))\} style=\{\{padding:"6px 12px",borderRadius:20,border:`1px solid $\{basic.condition===c?T.gold:T.goldB\}`,background:basic.condition===c?T.goldD:"transparent",color:basic.condition===c?T.gold:T.muted,cursor:"pointer",fontSize:12,fontFamily:T.font\}\}>\{c\}</button>\
+                ))\}\
+              </div>\
+            </div>\
+            <Btn onClick=\{()=>setStep("pre-vitals")\} disabled=\{!basic.name||!basic.age||!basic.gender\}>\'a4\'55\'a4\'40\'a8\'42\'a1\'47\'b2\'e2\'c5\'a5\'ab\'65\'b5\'fb\'a6\'f4 \'a1\'f7</Btn>\
+          </div>\
+        )\}\
+\
+        \{/* PRE VITALS */\}\
+        \{step==="pre-vitals"&&(\
+          <div style=\{\{flex:1\}\}>\
+            <h2 style=\{\{color:T.text,fontSize:15,marginBottom:4\}\}>
+\f1 \uc0\u55357 \u56522 
+\f0  \'b2\'e2\'c5\'a5\'ab\'65\'b5\'fb\'a6\'f4</h2>\
+            <p style=\{\{color:T.muted,fontSize:12,marginBottom:14\}\}>\'bd\'d0\'c0\'52\'a7\'a4 3 \'a4\'c0\'c4\'c1\'ab\'e1\'b6\'f1\'bc\'67</p>\
+            <Card style=\{\{marginBottom:14,borderColor:"rgba(86,180,233,0.3)"\}\}>\
+              <p style=\{\{color:T.blue,fontSize:12,fontWeight:700,margin:"0 0 10px"\}\}>
+\f1 \uc0\u55357 \u56467 
+\f0  \'a5\'cd\'b2\'7a\'ab\'fc\'bc\'d0</p>\
+              <NumInput label="\'a4\'df\'b8\'f5\'b3\'74\'b2\'76" name="heartRate" value=\{pre.heartRate\} onChange=\{hPre\} ph="72" unit="bpm"/>\
+              <div style=\{\{display:"flex",gap:10\}\}>\
+                <div style=\{\{flex:1\}\}><NumInput label="\'a6\'ac\'c1\'59\'c0\'a3" name="bp_sys" value=\{pre.bp_sys\} onChange=\{hPre\} ph="120" unit="mmHg"/></div>\
+                <div style=\{\{flex:1\}\}><NumInput label="\'b5\'ce\'b1\'69\'c0\'a3" name="bp_dia" value=\{pre.bp_dia\} onChange=\{hPre\} ph="80" unit="mmHg"/></div>\
+              </div>\
+              <NumInput label="\'a6\'e5\'ae\'f1 SpO\uc0\u8322 " name="spo2" value=\{pre.spo2\} onChange=\{hPre\} ph="98" unit="%" note="Apple Watch Series 6+ \'a5\'69\'b4\'fa\'b6\'71"/>\
+              <div style=\{\{display:"flex",gap:10\}\}>\
+                <div style=\{\{flex:1\}\}><NumInput label="\'c5\'e9\'b7\'c5" name="temperature" value=\{pre.temperature\} onChange=\{hPre\} ph="36.5" unit="\'a2\'58C"/></div>\
+                <div style=\{\{flex:1\}\}><NumInput label="\'a9\'49\'a7\'6c\'c0\'57\'b2\'76" name="respiratory" value=\{pre.respiratory\} onChange=\{hPre\} ph="16" unit="\'a6\'b8/\'a4\'c0"/></div>\
+              </div>\
+            </Card>\
+            <Card style=\{\{marginBottom:14\}\}>\
+              <p style=\{\{color:T.gold,fontSize:12,fontWeight:700,margin:"0 0 10px"\}\}>
+\f1 \uc0\u55358 \u56800 
+\f0  \'a4\'df\'b2\'7a\'ab\'fc\'bc\'d0</p>\
+              <Slide label="\'c0\'a3\'a4\'4f\'b7\'50\'a8\'fc" name="stress" value=\{pre.stress\} onChange=\{hPre\} lo="\'b2\'40\'b5\'4c\'c0\'a3\'a4\'4f" hi="\'b7\'a5\'ab\'d7\'ba\'f2\'c1\'5e"/>\
+              <Slide label="\'b5\'4a\'bc\'7b\'b5\'7b\'ab\'d7" name="anxiety" value=\{pre.anxiety\} onChange=\{hPre\} lo="\'a7\'b9\'a5\'fe\'a4\'a3\'b5\'4a\'bc\'7b" hi="\'ab\'44\'b1\'60\'b5\'4a\'bc\'7b"/>\
+              <Slide label="\'a9\'f1\'c3\'50\'b5\'7b\'ab\'d7" name="relaxation" value=\{pre.relaxation\} onChange=\{hPre\} lo="\'a7\'b9\'a5\'fe\'ba\'f2\'b1\'69" hi="\'ab\'44\'b1\'60\'a9\'f1\'c3\'50"/>\
+              <Slide label="\'ba\'ce\'af\'76\'ab\'7e\'bd\'e8\'b7\'50\'a8\'fc" name="sleepFeel" value=\{pre.sleepFeel\} onChange=\{hPre\} lo="\'ab\'44\'b1\'60\'ae\'74" hi="\'ab\'44\'b1\'60\'a6\'6e"/>\
+              <Slide label="\'a8\'ad\'c5\'e9\'a4\'a3\'be\'41\'b7\'50" name="bodyDiscomfort" value=\{pre.bodyDiscomfort\} onChange=\{hPre\} lo="\'b2\'40\'b5\'4c\'a4\'a3\'be\'41" hi="\'b7\'a5\'ab\'d7\'a4\'a3\'be\'41"/>\
+            </Card>\
+            <Btn onClick=\{()=>setStep("listening")\} disabled=\{!pre.heartRate\}>\'b3\'5d\'a9\'77\'ad\'b5\'bc\'d6\'a8\'c3\'b6\'7d\'a9\'6c\'b2\'e2\'c5\'a5 
+\f1 \uc0\u55356 \u57270 
+\f0 </Btn>\
+          </div>\
+        )\}\
+\
+        \{/* LISTENING */\}\
+        \{step==="listening"&&(\
+          <div style=\{\{flex:1\}\}>\
+            <h2 style=\{\{color:T.text,fontSize:15,marginBottom:16\}\}>
+\f1 \uc0\u55356 \u57269 
+\f0  \'ad\'b5\'bc\'d6\'b2\'e2\'c5\'a5\'b6\'a5\'ac\'71</h2>\
+            <YouTube url=\{ytUrl\} setUrl=\{setYtUrl\}/>\
+            <div style=\{\{textAlign:"center",marginBottom:22\}\}>\
+              <div style=\{\{fontSize:52,color:T.text,fontFamily:"monospace",letterSpacing:3\}\}>\{fmtTime(timer)\}</div>\
+              <p style=\{\{color:T.muted,fontSize:12,marginTop:6\}\}>\'bd\'d0\'b3\'ac\'b2\'b4\'a9\'f1\'c3\'50\'a1\'41\'b7\'50\'a8\'fc\'bd\'dd\'b5\'5e\'b1\'61\'a8\'d3\'aa\'ba\'a8\'ad\'a4\'df\'c5\'dc\'a4\'c6</p>\
+            </div>\
+            \{!timerOn?<Btn onClick=\{startTimer\}>
+\f1 \uc0\u9654 
+\f0  \'b6\'7d\'a9\'6c\'ad\'70\'ae\'c9</Btn>:<Btn ghost onClick=\{stopTimer\}>
+\f2 \uc0\u10003 
+\f0  \'a7\'b9\'a6\'a8\'b2\'e2\'c5\'a5 \'a1\'f7 \'ab\'e1\'b4\'fa</Btn>\}\
+          </div>\
+        )\}\
+\
+        \{/* POST VITALS */\}\
+        \{step==="post-vitals"&&(\
+          <div style=\{\{flex:1\}\}>\
+            <h2 style=\{\{color:T.text,fontSize:15,marginBottom:4\}\}>
+\f1 \uc0\u55357 \u56522 
+\f0  \'b2\'e2\'c5\'a5\'ab\'e1\'b5\'fb\'a6\'f4</h2>\
+            <p style=\{\{color:T.muted,fontSize:12,marginBottom:14\}\}>\'bd\'d0\'a9\'f3\'ad\'b5\'bc\'d6\'b5\'b2\'a7\'f4\'ab\'e1\'a5\'df\'a7\'59\'b6\'f1\'bc\'67</p>\
+            <Card style=\{\{marginBottom:14,borderColor:"rgba(86,180,233,0.3)"\}\}>\
+              <p style=\{\{color:T.blue,fontSize:12,fontWeight:700,margin:"0 0 10px"\}\}>
+\f1 \uc0\u55357 \u56467 
+\f0  \'a5\'cd\'b2\'7a\'ab\'fc\'bc\'d0</p>\
+              <NumInput label="\'a4\'df\'b8\'f5\'b3\'74\'b2\'76" name="heartRate" value=\{post.heartRate\} onChange=\{hPost\} ph="68" unit="bpm"/>\
+              <div style=\{\{display:"flex",gap:10\}\}>\
+                <div style=\{\{flex:1\}\}><NumInput label="\'a6\'ac\'c1\'59\'c0\'a3" name="bp_sys" value=\{post.bp_sys\} onChange=\{hPost\} ph="115" unit="mmHg"/></div>\
+                <div style=\{\{flex:1\}\}><NumInput label="\'b5\'ce\'b1\'69\'c0\'a3" name="bp_dia" value=\{post.bp_dia\} onChange=\{hPost\} ph="75" unit="mmHg"/></div>\
+              </div>\
+              <NumInput label="\'a6\'e5\'ae\'f1 SpO\uc0\u8322 " name="spo2" value=\{post.spo2\} onChange=\{hPost\} ph="99" unit="%"/>\
+              <div style=\{\{display:"flex",gap:10\}\}>\
+                <div style=\{\{flex:1\}\}><NumInput label="\'c5\'e9\'b7\'c5" name="temperature" value=\{post.temperature\} onChange=\{hPost\} ph="36.4" unit="\'a2\'58C"/></div>\
+                <div style=\{\{flex:1\}\}><NumInput label="\'a9\'49\'a7\'6c\'c0\'57\'b2\'76" name="respiratory" value=\{post.respiratory\} onChange=\{hPost\} ph="14" unit="\'a6\'b8/\'a4\'c0"/></div>\
+              </div>\
+            </Card>\
+            <Card style=\{\{marginBottom:14\}\}>\
+              <p style=\{\{color:T.gold,fontSize:12,fontWeight:700,margin:"0 0 10px"\}\}>
+\f1 \uc0\u55358 \u56800 
+\f0  \'a4\'df\'b2\'7a\'ab\'fc\'bc\'d0</p>\
+              <Slide label="\'c0\'a3\'a4\'4f\'b7\'50\'a8\'fc" name="stress" value=\{post.stress\} onChange=\{hPost\} lo="\'b2\'40\'b5\'4c\'c0\'a3\'a4\'4f" hi="\'b7\'a5\'ab\'d7\'ba\'f2\'c1\'5e"/>\
+              <Slide label="\'b5\'4a\'bc\'7b\'b5\'7b\'ab\'d7" name="anxiety" value=\{post.anxiety\} onChange=\{hPost\} lo="\'a7\'b9\'a5\'fe\'a4\'a3\'b5\'4a\'bc\'7b" hi="\'ab\'44\'b1\'60\'b5\'4a\'bc\'7b"/>\
+              <Slide label="\'a9\'f1\'c3\'50\'b5\'7b\'ab\'d7" name="relaxation" value=\{post.relaxation\} onChange=\{hPost\} lo="\'a7\'b9\'a5\'fe\'ba\'f2\'b1\'69" hi="\'ab\'44\'b1\'60\'a9\'f1\'c3\'50"/>\
+              <Slide label="\'ba\'ce\'af\'76\'ab\'7e\'bd\'e8\'b7\'50\'a8\'fc" name="sleepFeel" value=\{post.sleepFeel\} onChange=\{hPost\} lo="\'ab\'44\'b1\'60\'ae\'74" hi="\'ab\'44\'b1\'60\'a6\'6e"/>\
+              <Slide label="\'a8\'ad\'c5\'e9\'a4\'a3\'be\'41\'b7\'50" name="bodyDiscomfort" value=\{post.bodyDiscomfort\} onChange=\{hPost\} lo="\'b2\'40\'b5\'4c\'a4\'a3\'be\'41" hi="\'b7\'a5\'ab\'d7\'a4\'a3\'be\'41"/>\
+            </Card>\
+            <Card style=\{\{marginBottom:14\}\}>\
+              <p style=\{\{color:T.gold,fontSize:12,fontWeight:700,margin:"0 0 8px"\}\}>
+\f1 \uc0\u55357 \u56492 
+\f0  \'a8\'fc\'b4\'fa\'aa\'cc\'a5\'44\'c6\'5b\'b5\'fb\'bb\'79</p>\
+              <textarea value=\{comments\} onChange=\{e=>setComments(e.target.value)\} rows=\{4\}\
+                placeholder="\'bd\'d0\'b4\'79\'ad\'7a\'b2\'e2\'c5\'a5\'bd\'dd\'b5\'5e\'ab\'e1\'aa\'ba\'b7\'50\'a8\'fc\'a1\'4b\'a8\'d2\'a1\'47\'a5\'fe\'a8\'ad\'a9\'f1\'c3\'50\'a1\'42\'c0\'59\'b3\'a1\'c0\'a3\'a4\'4f\'b4\'ee\'bb\'b4\'a1\'42\'b1\'a1\'ba\'fc\'c3\'ad\'a9\'77\'a1\'4b"\
+                style=\{\{width:"100%",background:"rgba(255,255,255,0.06)",border:`1px solid $\{T.goldB\}`,borderRadius:8,padding:"10px 13px",color:T.text,fontSize:13,fontFamily:T.font,outline:"none",resize:"vertical",lineHeight:1.7\}\}/>\
+            </Card>\
+            <Btn onClick=\{finalize\} disabled=\{!post.heartRate\}>\'ac\'64\'ac\'dd\'b5\'fb\'a6\'f4\'b5\'b2\'aa\'47 \'a1\'f7</Btn>\
+          </div>\
+        )\}\
+\
+        \{/* RESULT */\}\
+        \{step==="result"&&(\
+          <div style=\{\{flex:1\}\}>\
+            <div style=\{\{textAlign:"center",marginBottom:16\}\}>\
+              <div style=\{\{fontSize:32\}\}>
+\f1 \uc0\u55356 \u57119 
+\f0 </div>\
+              <h2 style=\{\{color:T.gold,fontSize:19,margin:"6px 0 3px"\}\}>\'b5\'fb\'a6\'f4\'a7\'b9\'a6\'a8\'a1\'49</h2>\
+              <p style=\{\{color:T.muted,fontSize:12\}\}>\{basic.name\}\'a1\'5d\{basic.age\}\'b7\'b3\'a1\'50\{basic.gender\}\'a1\'5e\'a1\'50 \'b2\'e2\'c5\'a5 \{fmtTime(timer)\}</p>\
+            </div>\
+            <Charts pre=\{pre\} post=\{post\}/>\
+            <Card style=\{\{marginBottom:14\}\}>\
+              <p style=\{\{color:T.gold,fontSize:12,fontWeight:700,margin:"0 0 8px"\}\}>
+\f1 \uc0\u55357 \u56523 
+\f0  \'a7\'b9\'be\'e3\'c5\'dc\'a4\'c6\'ba\'4b\'ad\'6e\
+                <span style=\{\{color:T.green,fontSize:10,marginLeft:8\}\}>\'ba\'f1\'a6\'e2\'a1\'d7\'a7\'ef\'b5\'bd</span>\
+                <span style=\{\{color:T.red,fontSize:10,marginLeft:6\}\}>\'ac\'f5\'a6\'e2\'a1\'d7\'a5\'bc\'a7\'ef\'b5\'bd</span>\
+              </p>\
+              \{VITALS.map(m=><DeltaRow key=\{m.key\} m=\{m\} pre=\{pre\} post=\{post\}/>)\}\
+            </Card>\
+            \{comments&&(\
+              <Card style=\{\{marginBottom:14,borderColor:"rgba(179,136,255,0.3)"\}\}>\
+                <p style=\{\{color:T.purple,fontSize:12,fontWeight:700,margin:"0 0 6px"\}\}>
+\f1 \uc0\u55357 \u56492 
+\f0  \'a8\'fc\'b4\'fa\'aa\'cc\'b5\'fb\'bb\'79</p>\
+                <p style=\{\{color:T.text,fontSize:13,margin:0,lineHeight:1.8\}\}>\{comments\}</p>\
+              </Card>\
+            )\}\
+            <Card style=\{\{marginBottom:14,borderColor:"rgba(111,207,151,0.3)",background:"rgba(111,207,151,0.04)"\}\}>\
+              <p style=\{\{color:T.green,fontSize:12,margin:0,lineHeight:1.9\}\}>
+\f1 \uc0\u9989 
+\f0  \'a4\'77\'c0\'78\'a6\'73\'a6\'dc\'a5\'bb\'be\'f7\'b8\'ea\'ae\'c6\'ae\'77\'a1\'43\'bd\'d0\'a9\'fa\'a4\'d1\'a6\'ad\'b1\'e1\'b6\'f1\'bc\'67\'b1\'e1\'b6\'a1\'ba\'ce\'af\'76\'b0\'6c\'c2\'dc\'a1\'49</p>\
+            </Card>\
+            <Btn onClick=\{()=>makePDF(basic,pre,post,timer,comments)\}>
+\f1 \uc0\u55357 \u56516 
+\f0  \'a4\'55\'b8\'fc PDF \'b3\'f8\'a7\'69\'a1\'5d\'ad\'5e\'a4\'e5\'be\'c7\'b3\'4e\'ae\'e6\'a6\'a1\'a1\'5e</Btn>\
+            <Btn ghost onClick=\{()=>setMode("sleep")\}>
+\f1 \uc0\u55357 \u56884 
+\f0  \'b6\'f1\'bc\'67\'b1\'e1\'b6\'a1\'ba\'ce\'af\'76\'b0\'6c\'c2\'dc</Btn>\
+            <Btn ghost onClick=\{reset\}>\'ad\'ab\'b7\'73\'b6\'7d\'a9\'6c\'b7\'73\'aa\'ba\'b5\'fb\'a6\'f4</Btn>\
+          </div>\
+        )\}\
+\
+      </div>\
+    </div>\
+  );\
+\}\
+\
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);\
+</script>\
+\
+</body>\
+</html>}
